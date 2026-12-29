@@ -1,0 +1,27 @@
+name: Uji sandi kunci
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  uji:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: marjonicaniago-png/vikyglobal
+          token: ${{ secrets.KODE_TOKEN }}
+          ref: main
+          path: kode
+          persist-credentials: false
+      - name: Uji KS_SANDI
+        env:
+          KS_SANDI: ${{ secrets.KS_SANDI }}
+        run: |
+          if keytool -list -keystore kode/app/adzan-rilis.p12 -storetype PKCS12 -alias adzan -storepass "$KS_SANDI" > /dev/null 2>&1; then
+            echo "HASIL: SANDI COCOK"
+            echo "## HASIL: SANDI COCOK" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "HASIL: SANDI SALAH"
+            echo "## HASIL: SANDI SALAH" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi

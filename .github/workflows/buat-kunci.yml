@@ -1,0 +1,61 @@
+name: Buat kunci baru
+on:
+  workflow_dispatch:
+    inputs:
+      konfirmasi:
+        description: 'Ketik GANTI untuk mengganti kunci lama'
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: buat-kunci
+jobs:
+  buat:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Periksa konfirmasi
+        run: |
+          if [ "${{ github.event.inputs.konfirmasi }}" != "GANTI" ]; then
+            echo "::error::Konfirmasi harus GANTI."
+            exit 1
+          fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Ambil repo kode
+        uses: actions/checkout@v4
+        with:
+          repository: marjonicaniago-png/vikyglobal
+          token: ${{ secrets.KODE_TOKEN }}
+          ref: main
+          path: kode
+      - name: Buat kunci dan simpan ke repo privat
+        env:
+          KS_SANDI: ${{ secrets.KS_SANDI }}
+        run: |
+          if [ -z "$KS_SANDI" ]; then
+            echo "::error::KS_SANDI belum dibuat."
+            exit 1
+          fi
+          if [ ${#KS_SANDI} -lt 12 ]; then
+            echo "::error::KS_SANDI terlalu pendek, minimal 12 karakter."
+            exit 1
+          fi
+          cd kode
+          rm -f app/adzan-rilis.p12
+          keytool -genkeypair -keystore app/adzan-rilis.p12 -storetype PKCS12 -alias adzan -keyalg RSA -keysize 4096 -validity 10950 -storepass "$KS_SANDI" -keypass "$KS_SANDI" -dname "CN=Adzan, O=Bang Joni" > /dev/null 2>&1
+          keytool -list -v -keystore app/adzan-rilis.p12 -storetype PKCS12 -alias adzan -storepass "$KS_SANDI" 2>/dev/null | grep -E 'SHA1|SHA256' > ../sidik.txt
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add app/adzan-rilis.p12
+          git commit -q -m "Kunci penandatangan baru"
+          if git push -q origin HEAD:main; then
+            echo "## Kunci baru tersimpan di repo privat" >> "$GITHUB_STEP_SUMMARY"
+            echo "Sidik jari (bukan rahasia, untuk Firebase):" >> "$GITHUB_STEP_SUMMARY"
+            sed 's/^ *//' ../sidik.txt | while read -r l; do echo "- $l" >> "$GITHUB_STEP_SUMMARY"; done
+            sed 's/^ *//' ../sidik.txt
+          else
+            echo "::error::Gagal menyimpan ke repo privat. Pastikan izin Contents token adalah Read and write."
+            exit 1
+          fi

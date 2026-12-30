@@ -118,7 +118,7 @@ jobs:
           exit $kode
       - name: Beri nama Adzan.apk
         run: cp app/build/outputs/apk/release/app-release.apk Adzan.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: Adzan
           path: kode/Adzan.apk
+          archive: false

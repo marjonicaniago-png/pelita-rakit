@@ -1,0 +1,25 @@
+name: Uji izin token
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  uji:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: marjonicaniago-png/vikyglobal
+          token: ${{ secrets.KODE_TOKEN }}
+          ref: main
+          path: kode
+      - name: Uji apakah token bisa menulis (tanpa mengubah apa pun)
+        run: |
+          cd kode
+          if git push --dry-run origin HEAD:main > /dev/null 2>&1; then
+            echo "HASIL: TOKEN BISA MENULIS"
+            echo "## HASIL: TOKEN BISA MENULIS" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          else
+            echo "HASIL: TOKEN HANYA BISA MEMBACA (aman)"
+            echo "## HASIL: TOKEN HANYA BISA MEMBACA (aman)" >> "$GITHUB_STEP_SUMMARY"
+          fi
